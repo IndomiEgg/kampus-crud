@@ -55,7 +55,7 @@ chmod 640 "$WEB_DIR/config.php"
 systemctl restart apache2
 
 if command -v ufw >/dev/null; then
-  ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 3307/tcp >/dev/null
+  ufw allow 22/tcp >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 3307/tcp >/dev/null
   ufw --force enable >/dev/null
 fi
 
