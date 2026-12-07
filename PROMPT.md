@@ -20,5 +20,5 @@ Aturan:
    dan sebutkan dijalankan di laptop (PowerShell) atau di server (bash).
 3. Kalau mengubah file, berikan isi file lengkap atau perubahan yang jelas, lalu perbarui bagian Status dan Log di HANDOFF.md.
 
-Posisi saya sekarang: [tulis tahap terakhir yang berhasil, misal "Tahap 3 selesai"]
+Posisi saya sekarang: versi 1 sudah berjalan penuh (lihat Status di HANDOFF.md). [ubah bila perlu]
 Masalah / yang ingin dikerjakan: [tulis error lengkap atau tujuan berikutnya]

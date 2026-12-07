@@ -60,11 +60,11 @@ sudo bash scripts/setup_server.sh
 ```
 Script akan meminta password untuk user MySQL `kampus_app` (ingat password ini). Isi script:
 1. Install Apache, PHP, MySQL, git, rsync.
-2. Membuat `/etc/mysql/mysql.conf.d/zz-kampus.cnf` → MySQL pindah ke **port 3307** dan menerima koneksi dari jaringan.
+2. Membuat `/etc/mysql/mysql.conf.d/zz-kampus.cnf` → MySQL pindah ke **port 3307** dan menerima koneksi dari jaringan. Nama file diawali `zz-` agar dibaca setelah `mysqld.cnf` bawaan Ubuntu (kalau tidak, `bind-address` tertimpa jadi `127.0.0.1`).
 3. Membuat database `kampus_db` dan tabel `mahasiswa`, lalu mengisi **100.000 data**.
 4. Menambahkan index (setelah data masuk, agar insert lebih cepat).
 5. Membuat user `kampus_app` untuk web (lokal) dan untuk laptop (remote).
-6. Menyalin folder `web/` ke `/var/www/html/mahasiswa`, membuat `config.php`, membuka firewall port 22, 80, 3307.
+6. Menyalin folder `web/` ke `/var/www/html/mahasiswa`, membuat `config.php`, membuka firewall port 22, 80, 3307, dan mengarahkan alamat utama `/` ke `/mahasiswa/`.
 
 Di akhir akan tampil alamat web dan detail koneksi MySQL.
 
@@ -142,6 +142,9 @@ sudo bash scripts/deploy.sh
 | IP VM berubah setelah restart | Cek lagi dengan `ip a`, atau atur IP statis/DHCP reservation di router. |
 | Web menampilkan "Gagal terhubung ke database" | `sudo systemctl status mysql`; pastikan port 3307: `sudo ss -tlnp \| grep 3307`; cek isi `/var/www/html/mahasiswa/config.php`. |
 | Halaman PHP terdownload / tampil kode mentah | `sudo apt install libapache2-mod-php php-mysql && sudo systemctl restart apache2` |
+| MySQL listen di `127.0.0.1:3307`, bukan `0.0.0.0:3307` | File config harus bernama `zz-kampus.cnf` (bukan `99-...`). `sudo mv` lalu `sudo systemctl restart mysql`. |
+| `ufw: Could not find a profile matching 'OpenSSH'` | OpenSSH server belum terinstall. `sudo apt install -y openssh-server`, lalu `sudo ufw allow 22/tcp`. |
+| ngrok membuka halaman "Apache2 Ubuntu Default Page" | Tambahkan `/mahasiswa/` di URL, atau buat redirect: `sudo rm /var/www/html/index.html` lalu buat `/var/www/html/index.php` berisi redirect. |
 | Laptop tidak bisa konek ke 3307 | Pastikan `sudo ufw status` mengizinkan 3307, cek file `zz-kampus.cnf`, dan `sudo systemctl restart mysql`. Firewall Windows biasanya tidak memblokir koneksi keluar. |
 | Lupa password `kampus_app` | Jalankan ulang `sudo bash scripts/setup_server.sh` (database akan dibuat ulang dari awal), atau ubah manual dengan `ALTER USER` lalu edit `config.php`. |
 | `git push` ditolak | Pakai Personal Access Token GitHub (Settings → Developer settings → Tokens) sebagai password. |

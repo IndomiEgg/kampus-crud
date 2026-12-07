@@ -13,8 +13,9 @@ read -rsp "Buat password untuk user MySQL '$DB_USER': " DB_PASS; echo
 
 echo "==> [1/6] Install paket"
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y apache2 php libapache2-mod-php php-mysql mysql-server git rsync
+DEBIAN_FRONTEND=noninteractive apt-get install -y apache2 php libapache2-mod-php php-mysql mysql-server git rsync openssh-server
 
+# Nama file diawali "zz-" agar dibaca SETELAH mysqld.cnf (bawaan bind-address 127.0.0.1)
 echo "==> [2/6] Ubah port MySQL ke 3307 dan izinkan koneksi dari jaringan"
 cat > /etc/mysql/mysql.conf.d/zz-kampus.cnf <<CNF
 [mysqld]
@@ -52,6 +53,9 @@ DB_PASS_ESC=$(printf '%s' "$DB_PASS" | sed "s/\\\\/\\\\\\\\/g; s/'/\\\\'/g")
 sed "s|'GANTI_PASSWORD'|'$DB_PASS_ESC'|" "$REPO_DIR/web/config.example.php" > "$WEB_DIR/config.php"
 chown -R www-data:www-data "$WEB_DIR"
 chmod 640 "$WEB_DIR/config.php"
+# Alamat utama (/) diarahkan ke /mahasiswa/
+rm -f /var/www/html/index.html
+echo '<?php header("Location: /mahasiswa/");' > /var/www/html/index.php
 systemctl restart apache2
 
 if command -v ufw >/dev/null; then
