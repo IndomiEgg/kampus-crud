@@ -16,7 +16,7 @@ apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y apache2 php libapache2-mod-php php-mysql mysql-server git rsync
 
 echo "==> [2/6] Ubah port MySQL ke 3307 dan izinkan koneksi dari jaringan"
-cat > /etc/mysql/mysql.conf.d/99-kampus.cnf <<CNF
+cat > /etc/mysql/mysql.conf.d/zz-kampus.cnf <<CNF
 [mysqld]
 port = 3307
 bind-address = 0.0.0.0
