@@ -133,6 +133,39 @@ sudo bash scripts/deploy.sh
 ```
 `deploy.sh` melakukan `git pull` lalu menyalin `web/` ke Apache tanpa menimpa `config.php`.
 
+## Tahap 8 — Upgrade ke versi 2 (monitor latency + UI baru)
+Untuk server yang sudah menjalankan versi 1. Data mahasiswa yang ada **tidak dihapus**.
+
+1. Di laptop: salin isi zip baru ke folder project (Replace), lalu
+   ```powershell
+   git add .
+   git commit -m "Versi 2: monitor latency, nilai, PIN admin, UI neo-brutalism"
+   git push
+   ```
+2. Di server:
+   ```bash
+   cd ~/kampus-crud && git pull
+   sudo bash scripts/upgrade_v2.sh
+   ```
+   Script membuat tabel `mata_kuliah` (40), `nilai` (±300.000, 3 per mahasiswa), `latency_log`, index baru
+   (`idx_nilai_mhs`, `idx_nilai_mk`, `idx_jurusan_ipk`), meminta **PIN admin**, lalu men-deploy web baru.
+3. Buka `http://IP-VM/mahasiswa/` (atau URL ngrok).
+
+Yang bisa dicoba:
+- **Publik (tanpa PIN):** dashboard & monitor 13 fitur (auto-refresh 5 detik, tombol Jeda), daftar & cari mahasiswa,
+  detail + riwayat nilai, halaman Log latency. Tidak ada tombol ubah/hapus.
+- **Admin (masukkan PIN di kotak Kontrol admin):** tambah/ubah/hapus, tombol *Matikan index* per fitur atau semua,
+  tambah data massal (+1.000 / +10.000 / +100.000, maksimal 1.000.000, reset ke 100.000).
+- Uji yang menarik: matikan `idx_nilai_mhs` → waktu "Riwayat nilai mahasiswa" melonjak dan EXPLAIN berubah dari
+  `type: ref, ±3 baris` menjadi `type: ALL, ±300.000 baris`. Nyalakan lagi → kembali cepat.
+
+Catatan:
+- Mematikan index memakai fitur **INVISIBLE index** MySQL 8: instan dan tidak membangun ulang index.
+  Index unik (`uq_nim`, `uq_email`) tetap mencegah data dobel walau dimatikan.
+- Hasil monitor di-cache 5 detik dan statistik 30 detik, jadi banyak pengunjung publik tidak membebani database.
+- Lupa PIN: jalankan lagi `sudo bash scripts/upgrade_v2.sh` (migrasi dilewati, hanya PIN yang diganti).
+- Tambah +100.000 menambah juga 300.000 nilai; di VM 2 GB bisa butuh 10–60 detik.
+
 ---
 
 ## Troubleshooting
@@ -148,4 +181,6 @@ sudo bash scripts/deploy.sh
 | Laptop tidak bisa konek ke 3307 | Pastikan `sudo ufw status` mengizinkan 3307, cek file `zz-kampus.cnf`, dan `sudo systemctl restart mysql`. Firewall Windows biasanya tidak memblokir koneksi keluar. |
 | Lupa password `kampus_app` | Jalankan ulang `sudo bash scripts/setup_server.sh` (database akan dibuat ulang dari awal), atau ubah manual dengan `ALTER USER` lalu edit `config.php`. |
 | `git push` ditolak | Pakai Personal Access Token GitHub (Settings → Developer settings → Tokens) sebagai password. |
+| Monitor menampilkan "gagal memuat" | Buka `http://IP-VM/mahasiswa/api.php?a=monitor` untuk melihat pesan error; biasanya migrasi v2 belum dijalankan. |
+| Tombol admin menjawab "Token tidak valid" | Muat ulang halaman (sesi kedaluwarsa). |
 | Error `cte_max_recursion_depth` saat seed | Butuh MySQL 8+. Ubuntu 22.04/24.04 sudah MySQL 8. |

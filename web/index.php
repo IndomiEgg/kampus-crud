@@ -1,78 +1,66 @@
 <?php
 require __DIR__ . '/db.php';
-$pdo = db();
-
-$q        = trim($_GET['q'] ?? '');
-$jurusan  = $_GET['jurusan'] ?? '';
-$angkatan = (int)($_GET['angkatan'] ?? 0);
-$page     = max(1, (int)($_GET['page'] ?? 1));
-$per      = 20;
-
-$where = []; $p = [];
-if ($q !== '') {
-    // Prefix search ("abc%") agar index uq_nim / idx_nama terpakai
-    if (ctype_digit($q)) { $where[] = 'nim LIKE ?';  $p[] = $q . '%'; }
-    else                 { $where[] = 'nama LIKE ?'; $p[] = $q . '%'; }
-}
-if (in_array($jurusan, JURUSAN, true)) { $where[] = 'jurusan = ?';  $p[] = $jurusan; }
-if ($angkatan)                          { $where[] = 'angkatan = ?'; $p[] = $angkatan; }
-$w = $where ? 'WHERE ' . implode(' AND ', $where) : '';
-
-$t0 = microtime(true);
-$st = $pdo->prepare("SELECT COUNT(*) FROM mahasiswa $w");
-$st->execute($p);
-$total = (int)$st->fetchColumn();
-$pages = max(1, (int)ceil($total / $per));
-$page  = min($page, $pages);
-$off   = ($page - 1) * $per;
-
-$st = $pdo->prepare("SELECT id,nim,nama,jurusan,angkatan,ipk,kota FROM mahasiswa $w ORDER BY id DESC LIMIT $per OFFSET $off");
-$st->execute($p);
-$rows = $st->fetchAll();
-$ms = round((microtime(true) - $t0) * 1000, 2);
-
-function link_page(int $n): string {
-    return 'index.php?' . http_build_query(array_merge($_GET, ['page' => $n]));
-}
-
-header_html('Daftar');
+header_html('Dashboard', 'index');
+$kartu = [['total', 'Total mahasiswa', '8 jurusan, 10 kota'], ['avg_ipk', 'Rata-rata IPK', 'skala 4,00'],
+          ['mk', 'Mata kuliah', 'nilai tercatat'], ['angkatan_rentang', 'Rentang angkatan', 'tahun masuk'],
+          ['log_n', 'Aksi tercatat (24 jam)', 'rata-rata waktu']];
 ?>
-<form class="filter" method="get">
-  <input name="q" value="<?= e($q) ?>" placeholder="Cari awalan nama atau NIM">
-  <select name="jurusan"><option value="">Semua jurusan</option>
-    <?php foreach (JURUSAN as $j): ?><option <?= $j === $jurusan ? 'selected' : '' ?>><?= e($j) ?></option><?php endforeach; ?>
-  </select>
-  <select name="angkatan"><option value="0">Semua angkatan</option>
-    <?php for ($a = 2018; $a <= 2024; $a++): ?><option <?= $a === $angkatan ? 'selected' : '' ?>><?= $a ?></option><?php endfor; ?>
-  </select>
-  <button>Cari</button>
-</form>
+<section class="hero">
+  <h1>Seberapa cepat database mahasiswa menjawab?</h1>
+  <p>Setiap fitur di bawah diukur langsung ke MySQL tiap 5 detik. Matikan index-nya, lalu lihat waktunya melonjak.</p>
+</section>
 
-<p class="meta"><?= number_format($total, 0, ',', '.') ?> data ditemukan dalam <?= $ms ?> ms</p>
-
-<div class="scroll"><table>
-<thead><tr><th>NIM</th><th>Nama</th><th>Jurusan</th><th>Angkatan</th><th>IPK</th><th>Kota</th><th></th></tr></thead>
-<tbody>
-<?php if (!$rows): ?><tr><td colspan="7" class="empty">Tidak ada data yang cocok. Ubah kata kunci atau filter.</td></tr><?php endif; ?>
-<?php foreach ($rows as $r): ?>
-<tr>
-  <td><?= e($r['nim']) ?></td><td><?= e($r['nama']) ?></td><td><?= e($r['jurusan']) ?></td>
-  <td><?= e($r['angkatan']) ?></td><td><?= e($r['ipk']) ?></td><td><?= e($r['kota']) ?></td>
-  <td class="aksi">
-    <a href="form.php?id=<?= $r['id'] ?>">Ubah</a>
-    <form method="post" action="delete.php" onsubmit="return confirm('Hapus <?= e($r['nama']) ?>?')">
-      <input type="hidden" name="id" value="<?= $r['id'] ?>">
-      <input type="hidden" name="csrf" value="<?= csrf() ?>">
-      <button class="link-danger">Hapus</button>
-    </form>
-  </td>
-</tr>
+<section class="stats">
+<?php foreach ($kartu as [$k, $label, $sub]): ?>
+  <div class="stat"><span><?= $label ?></span><b data-stat="<?= $k ?>">–</b><small data-sub="<?= $k ?>"><?= $sub ?></small></div>
 <?php endforeach; ?>
-</tbody></table></div>
+</section>
 
-<nav class="pager">
-  <?php if ($page > 1): ?><a href="<?= e(link_page(1)) ?>">Pertama</a><a href="<?= e(link_page($page - 1)) ?>">Sebelumnya</a><?php endif; ?>
-  <span>Halaman <?= $page ?> dari <?= number_format($pages, 0, ',', '.') ?></span>
-  <?php if ($page < $pages): ?><a href="<?= e(link_page($page + 1)) ?>">Berikutnya</a><a href="<?= e(link_page($pages)) ?>">Terakhir</a><?php endif; ?>
-</nav>
+<section class="panel-row">
+  <div class="box">
+    <h2>Status fitur</h2>
+    <p class="muted">Dicek otomatis tiap 5 detik, terakhir <b id="last">–</b></p>
+    <div><span class="chip ok"><b id="c-normal">0</b> normal</span><span class="chip slow"><b id="c-lambat">0</b> lambat</span><span class="chip down"><b id="c-down">0</b> down</span></div>
+    <button id="pause" class="btn ghost" type="button">Jeda</button>
+  </div>
+  <div class="box" id="admin">
+    <h2>Kontrol admin</h2>
+  <?php if (is_admin()): ?>
+    <div class="btn-row">
+      <button class="btn danger" data-api="index_all" data-val="off" data-confirm="Matikan semua index?">Matikan semua index</button>
+      <button class="btn alt" data-api="index_all" data-val="on">Nyalakan semua index</button>
+    </div>
+    <h3>Tambah data</h3>
+    <p class="muted">Jumlah mahasiswa sekarang <b data-stat-plain="total">–</b>. Maksimal 1.000.000, tiap mahasiswa otomatis mendapat 3 nilai.</p>
+    <div class="btn-row">
+      <button class="btn" data-api="bulk" data-val="1000">+1.000</button>
+      <button class="btn" data-api="bulk" data-val="10000">+10.000</button>
+      <button class="btn" data-api="bulk" data-val="100000" data-confirm="Tambah 100.000 mahasiswa? Bisa butuh beberapa detik.">+100.000</button>
+      <button class="btn ghost" data-api="bulk" data-val="reset" data-confirm="Kembalikan jumlah data ke 100.000?">Reset ke 100.000</button>
+    </div>
+  <?php else: ?>
+    <p class="muted">Masukkan PIN untuk mengubah data, mematikan index, dan menambah data massal.</p>
+    <form method="post" action="admin.php" class="pin">
+      <input type="hidden" name="csrf" value="<?= csrf() ?>">
+      <input type="password" name="pin" inputmode="numeric" placeholder="PIN admin" required aria-label="PIN admin">
+      <button class="btn alt">Masuk</button>
+    </form>
+  <?php endif; ?>
+  </div>
+</section>
+
+<section class="box">
+  <h2>Kecepatan tiap fitur</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Fitur</th><th>Index yang dibutuhkan</th><th>Status</th><th>Waktu</th><th>Rencana query (EXPLAIN)</th><?php if (is_admin()): ?><th>Aksi</th><?php endif; ?></tr></thead>
+    <tbody id="monitor"><tr><td colspan="6" class="empty">Mengukur fitur…</td></tr></tbody>
+  </table></div>
+</section>
+
+<section class="charts">
+  <div class="box"><h2>Mahasiswa per jurusan</h2><div class="bars" id="ch-jurusan"></div></div>
+  <div class="box"><h2>Mahasiswa per angkatan</h2><div class="bars" id="ch-angkatan"></div></div>
+  <div class="box"><h2>5 kota terbanyak</h2><div class="bars" id="ch-kota"></div></div>
+  <div class="box"><h2>Sebaran IPK</h2><div class="bars" id="ch-ipk"></div></div>
+</section>
 <?php footer_html();

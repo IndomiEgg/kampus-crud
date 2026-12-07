@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/db.php';
+wajib_admin();
 $pdo = db();
 $id = (int)($_GET['id'] ?? 0);
 $data = ['nim'=>'','nama'=>'','email'=>'','jurusan'=>JURUSAN[0],'angkatan'=>date('Y'),'ipk'=>'3.00','jenis_kelamin'=>'L','kota'=>''];
@@ -27,26 +28,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               $data['jenis_kelamin'] === 'P' ? 'P' : 'L',$data['kota']];
         try {
             if ($id) {
-                $pdo->prepare('UPDATE mahasiswa SET nim=?,nama=?,email=?,jurusan=?,angkatan=?,ipk=?,jenis_kelamin=?,kota=? WHERE id=?')
-                    ->execute([...$v, $id]);
-                flash('Data ' . $data['nama'] . ' disimpan.');
+                ukur('Ubah mahasiswa', 'tulis', fn() => $pdo->prepare('UPDATE mahasiswa SET nim=?,nama=?,email=?,jurusan=?,angkatan=?,ipk=?,jenis_kelamin=?,kota=? WHERE id=?')
+                    ->execute([...$v, $id]), "id $id");
+                flash('Data ' . $data['nama'] . " disimpan ({$GLOBALS['last_ms']} ms).");
             } else {
-                $pdo->prepare('INSERT INTO mahasiswa (nim,nama,email,jurusan,angkatan,ipk,jenis_kelamin,kota) VALUES (?,?,?,?,?,?,?,?)')
-                    ->execute($v);
-                flash('Mahasiswa ' . $data['nama'] . ' ditambahkan.');
+                ukur('Tambah mahasiswa', 'tulis', fn() => $pdo->prepare('INSERT INTO mahasiswa (nim,nama,email,jurusan,angkatan,ipk,jenis_kelamin,kota) VALUES (?,?,?,?,?,?,?,?)')
+                    ->execute($v), $data['nim']);
+                flash('Mahasiswa ' . $data['nama'] . " ditambahkan ({$GLOBALS['last_ms']} ms).");
             }
-            header('Location: index.php'); exit;
+            header('Location: data.php'); exit;
         } catch (PDOException $ex) {
             $err = $ex->getCode() == 23000 ? 'NIM atau email sudah dipakai mahasiswa lain.' : 'Gagal menyimpan: ' . $ex->getMessage();
         }
     }
 }
 
-header_html($id ? 'Ubah' : 'Tambah');
+header_html($id ? 'Ubah' : 'Tambah', 'data');
 ?>
+<section class="box">
 <h1><?= $id ? 'Ubah data mahasiswa' : 'Tambah mahasiswa' ?></h1>
 <?php if ($err): ?><p class="error"><?= e($err) ?></p><?php endif; ?>
-<form method="post" class="card">
+<form method="post" class="form">
   <input type="hidden" name="csrf" value="<?= csrf() ?>">
   <label>NIM <input name="nim" value="<?= e($data['nim']) ?>" required inputmode="numeric"></label>
   <label>Nama lengkap <input name="nama" value="<?= e($data['nama']) ?>" required maxlength="100"></label>
@@ -63,6 +65,7 @@ header_html($id ? 'Ubah' : 'Tambah');
     </select></label>
   </div>
   <label>Kota <input name="kota" value="<?= e($data['kota']) ?>" required maxlength="50"></label>
-  <div class="actions"><button><?= $id ? 'Simpan perubahan' : 'Tambah mahasiswa' ?></button><a href="index.php">Batal</a></div>
+  <div class="actions"><button class="btn alt"><?= $id ? 'Simpan perubahan' : 'Tambah mahasiswa' ?></button><a href="data.php">Batal</a></div>
 </form>
+</section>
 <?php footer_html();
