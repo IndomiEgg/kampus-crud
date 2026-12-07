@@ -8,7 +8,7 @@ Sistem client–server: server Ubuntu (VirtualBox) menjalankan MySQL (port **330
 menjadi client (browser + koneksi MySQL ke port 3307). Kode disimpan di GitHub lalu di-`git pull` di server.
 Web dapat diakses dari internet melalui **ngrok** (gratis).
 
-**Status saat ini: VERSI 1 BERJALAN DI SERVER. VERSI 2 SUDAH DIBUAT (kode di repo/zip), BELUM DI-UPGRADE & DIUJI DI SERVER.** Langkah upgrade: PANDUAN.md Tahap 8.
+**Status saat ini: VERSI 2 BERJALAN DI SERVER DAN SUDAH DIUJI TANPA ERROR.** Siap untuk fitur berikutnya.
 
 ## Lingkungan nyata
 | Item | Nilai |
@@ -69,9 +69,9 @@ PROMPT.md                   prompt siap tempel untuk AI lain
 - [x] MySQL listen `0.0.0.0:3307`
 - [x] ngrok berjalan, web bisa dibuka dari internet, `/` redirect ke `/mahasiswa/`
 - [x] Versi 2: keputusan final & kode dibuat
-- [ ] Versi 2: di-push ke GitHub
-- [ ] Versi 2: `upgrade_v2.sh` dijalankan di server
-- [ ] Versi 2: diuji (monitor, matikan index, tambah massal, log publik via ngrok)
+- [x] Versi 2: di-push ke GitHub
+- [x] Versi 2: `upgrade_v2.sh` dijalankan di server
+- [x] Versi 2: diuji (monitor, matikan index, tambah massal, log publik via ngrok)
 
 ## Versi 2 — keputusan final & isi
 - Data uji: tabel `mahasiswa` (tetap) + **`mata_kuliah` (40)** + **`nilai` (3 per mahasiswa, ±300k)** untuk uji JOIN.
@@ -127,7 +127,8 @@ grafik latency per fitur dari waktu ke waktu yang lebih detail, ekspor log ke CS
 - 2026-12-07 Disarankan menambah adapter Host-Only (IP tetap 192.168.56.10, Adapter 1 NAT) agar SSH tidak berubah saat ganti jaringan — BELUM dikonfirmasi pengguna.
 - 2026-12-07 Mulai perencanaan versi 2.
 - 2026-12-07 Keputusan v2: tambah tabel mata_kuliah + nilai, admin via PIN, palet kuning stabilo + biru elektrik + hitam.
-- 2026-12-07 Kode v2 selesai dibuat (belum diuji di server; sandbox pembuatnya tidak punya PHP/MySQL, jadi cek error saat upgrade).
+- 2026-12-07 Kode v2 selesai dibuat.
+- 2026-12-07 V2 di-push, `upgrade_v2.sh` dijalankan, diuji pengguna: tidak ada error, hasil sesuai harapan.
 
 ## Cara melanjutkan dengan AI lain
 Tempel isi `PROMPT.md`, lampirkan HANDOFF.md ini, sebutkan fitur yang ingin dibuat, dan lampirkan file yang akan diubah.
